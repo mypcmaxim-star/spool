@@ -228,7 +228,7 @@ pub fn load_latest(app: &AppHandle, shared: Arc<Mutex<Shared>>) {
             if e.path().is_dir() {
                 let take = match &best {
                     None => true,
-                    Some(b) => e.file_name() > b.file_name(),
+                    Some(b) => e.path() > *b,
                 };
                 if take {
                     best = Some(e.path());

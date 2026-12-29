@@ -7,6 +7,7 @@ mod runner;
 
 use serde_json::json;
 use std::os::windows::process::CommandExt;
+use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 #[derive(Clone, serde::Serialize)]
@@ -67,8 +68,9 @@ fn start_run(
         s.running = true;
     }
     let sh = shared.inner().clone();
+    let nm = name.clone();
     std::thread::spawn(move || {
-        runner::run_ui(app, sh, &name);
+        runner::run_ui(app, sh, &nm);
     });
     Ok(name)
 }
