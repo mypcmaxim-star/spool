@@ -14,7 +14,7 @@ Serial single-lane agent harness. Personal tool: one user, one provider (freeinf
 
 - Tauri 2 desktop app. Frontend `ui/` is plain HTML/CSS/JS, no bundler, no node_modules.
 - The user's PC is low on storage: never install Rust or Node locally. All compilation happens on GitHub Actions (windows-laster, public repo = free minutes), artifact is the raw exe. UI changes are verified by screenshotting `ui/index.html` in a local browser.
-- UI look: dense, monospace, boxy, flush panels, no rounded corners, no gradients, no emoji.
+- UI look: stacked panels, no drawn borders (elevation by background tone), rounded corners (12px panels, 9px inner rows), Segoe UI, Lucide icons from the local library (ui/lucide.min.js, never CDN), accent #3ecf9a only on small elements (dots, spinner, token counts). Taste reference: Desktop\UI\taste-test\r2\01-agent-stacked.html.
 
 ## State
 
