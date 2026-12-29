@@ -16,7 +16,7 @@ UI iteration needs no build at all: `ui/` is plain HTML/CSS/JS (no bundler, no n
 
 ## Running
 
-Config lives in `~/.spool/config.json` (`base_url`, `api_key`, `model` — never committed). Pipelines in `~/.spool/pipelines/<name>.json`. Type `/run toy` in the app's input box, or run headless: `spool.exe --run toy` (log at `~/.spool/last-cli-run.log`). `/stop` aborts between turns and kills the running child process.
+Config lives in `~/.spool/config.json` (`base_url`, `api_key`, `model` — never committed). Pipelines in `~/.spool/pipelines/<name>.json`. Type `/run toy` in the app's input box, or run headless: `spool.exe --run toy`. Events land in `~/.spool/runs/<run-id>/events.jsonl`, per-stage reports in `<run-id>/<stage>/report.md`. `/stop` aborts between turns and kills the running child process.
 
 ## Layout
 
