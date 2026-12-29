@@ -14,6 +14,10 @@ This repo builds on GitHub Actions; the local machine never installs Rust or Nod
 
 UI iteration needs no build at all: `ui/` is plain HTML/CSS/JS (no bundler, no node_modules) — open `ui/index.html` in a browser to see the shell with mock data.
 
+## Running
+
+Config lives in `~/.spool/config.json` (`base_url`, `api_key`, `model` — never committed). Pipelines in `~/.spool/pipelines/<name>.json`. Type `/run toy` in the app's input box, or run headless: `spool.exe --run toy` (log at `~/.spool/last-cli-run.log`). `/stop` aborts between turns and kills the running child process.
+
 ## Layout
 
 - `ui/` — frontend, no build step, plain files

@@ -18,5 +18,11 @@ Serial single-lane agent harness. Personal tool: one user, one provider (freeinf
 
 ## State
 
-- Runtime (queue, one-lane client with retry, process runner, state on disk) is not yet implemented — the repo currently ships the shell.
-- Pipeline state is intended to live on disk; stages append reports; resumability is a goal.
+- v0.2 runtime exists: fixed pipeline from `~/.spool/pipelines/<name>.json`, serial agent loop with tools (run_cmd / read_file / write_file / list_dir, output tail-capped), one-lane client with backoff retry below the model, per-stage `report.md` + run `events.jsonl` under `~/.spool/runs/`, live UI via Tauri events.
+- Conventions below are PROVISIONAL and exist to be broken against the running app:
+  - Agent prompt overrides live in `~/.spool/agents/<type>.md`; embedded defaults in `src-tauri/prompts/`.
+  - A stage's final message IS its report; nothing else survives into the orchestrator.
+  - Tool results are capped (~8KB) so no stage can flood another.
+- Not built yet: feedback loop (failed stage report feeding back into implement), orchestrator-as-LLM, token metrics from real usage, resume of interrupted runs.
+- Config: `~/.spool/config.json` (base_url, api_key, model) - key never enters the repo.
+- CLI mode: `spool.exe --run <name>` runs a pipeline headless, log at `~/.spool/last-cli-run.log`.
