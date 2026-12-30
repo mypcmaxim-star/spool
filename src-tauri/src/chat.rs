@@ -168,7 +168,7 @@ pub fn run_conversation(ctx_run: RunCtx, shared: Arc<Mutex<crate::Shared>>, text
 fn run_subagent(lane: &Lane, ctx: &Ctx, dir: &PathBuf, ws: &PathBuf, brief: &str) -> String {
     let t0 = Instant::now();
     let preview: String = brief.chars().take(80).collect();
-    ctx.emit(json!({"type":"task-started","brief":preview}));
+    (ctx.emit)(json!({"type":"task-started","brief":preview}));
     let system = agent::prompt_for(dir, "subagent");
     let mut msgs = vec![
         json!({"role":"system","content":system}),
@@ -177,7 +177,7 @@ fn run_subagent(lane: &Lane, ctx: &Ctx, dir: &PathBuf, ws: &PathBuf, brief: &str
     let (report, turns, ok) = agent::core(lane, ctx, ws, &mut msgs, &agent::tools_for(false), agent::SUB_MAX_TURNS, None);
     let secs = t0.elapsed().as_secs();
     let rc: String = report.chars().take(1200).collect();
-    ctx.emit(json!({"type":"task-finished","turns":turns,"secs":secs,"ok":ok,"report":rc}));
+    (ctx.emit)(json!({"type":"task-finished","turns":turns,"secs":secs,"ok":ok,"report":rc}));
     report
 }
 
