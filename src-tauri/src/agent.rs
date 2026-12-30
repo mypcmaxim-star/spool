@@ -4,11 +4,8 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub struct AgentOut {
-    pub report: String,
-    pub turns: u32,
-    pub ok: bool,
-}
+pub const MAIN_MAX_TURNS: u32 = 80;
+pub const SUB_MAX_TURNS: u32 = 40;
 
 pub fn prompt_for(dir: &Path, kind: &str) -> String {
     let p = dir.join("agents").join(format!("{}.md", kind));
@@ -20,56 +17,77 @@ pub fn prompt_for(dir: &Path, kind: &str) -> String {
 
 fn embedded(kind: &str) -> &'static str {
     match kind {
-        "build" => include_str!("../prompts/build.md"),
-        _ => include_str!("../prompts/implement.md"),
+        "main" => include_str!("../prompts/main.md"),
+        _ => include_str!("../prompts/subagent.md"),
     }
 }
 
-pub fn run(lane: &Lane, ctx: &Ctx, ws: &Path, system: &str, brief: &str, max_turns: u32) -> AgentOut {
-    let tools = json!([
-        {"type":"function","function":{"name":"run_cmd","description":"Run a shell command in the workspace via cmd /C. Output is tail-capped.","parameters":{"type":"object","properties":{"cmd":{"type":"string"},"timeout_secs":{"type":"integer"}},"required":["cmd"]}}},
-        {"type":"function","function":{"name":"read_file","description":"Read a workspace file as text.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
-        {"type":"function","function":{"name":"write_file","description":"Write or overwrite a workspace file.","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}}},
-        {"type":"function","function":{"name":"list_dir","description":"List a workspace directory.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":[]}}}
-    ]);
-    let mut messages: Vec<Value> = vec![
-        json!({"role":"system","content":system}),
-        json!({"role":"user","content":brief}),
-    ];
+pub fn tools_for(with_task: bool) -> Value {
+    let mut t = vec![
+        json!({"type":"function","function":{"name":"run_cmd","description":"Run a shell command in the workspace via cmd /C. Output is tail-capped.","parameters":{"type":"object","properties":{"cmd":{"type":"string"},"timeout_secs":{"type":"integer"}},"required":["cmd"]}}},
+        json!({"type":"function","function":{"name":"read_file","description":"Read a workspace file as text.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}},
+        json!({"type":"function","function":{"name":"write_file","description":"Write or overwrite a workspace file.","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}}},
+        json!({"type":"function","function":{"name":"list_dir","description":"List a workspace directory.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":[]}}},
+    );
+    if with_task {
+        t.push(json!({"type":"function","function":{"name":"task","description":"Spawn a fresh subagent to handle a self-contained chunk of work. It sees only the brief you write; its final message comes back as the result. Use for builds, repetitive retries, sweeping edits, or exploration that would flood this context.","parameters":{"type":"object","properties":{"brief":{"type":"string","description":"Everything the subagent needs: exact paths, the task, constraints, what to report back."}},"required":["brief"]}}}));
+    }
+    json!(t)
+}
+
+pub fn core(
+    lane: &Lane,
+    ctx: &Ctx,
+    ws: &Path,
+    messages: &mut Vec<Value>,
+    tools: &Value,
+    max_turns: u32,
+    on_task: Option<&dyn Fn(&str) -> String>,
+) -> (String, u32, bool) {
     let mut turns = 0u32;
     while turns < max_turns {
         if (ctx.aborted)() {
-            return AgentOut { report: "ABORTED".into(), turns, ok: false };
+            return ("ABORTED".into(), turns, false);
         }
         turns += 1;
         (ctx.emit)(json!({"type":"turn","turn":turns}));
-        let msg = match lane.chat(&messages, &tools, ctx) {
+        let msg = match lane.chat(messages, tools, ctx) {
             Ok(m) => m,
-            Err(e) => return AgentOut { report: format!("agent failed: {}", e), turns, ok: false },
+            Err(e) => return (format!("agent failed: {}", e), turns, false),
         };
         let calls = msg["tool_calls"].as_array().cloned();
         messages.push(msg.clone());
         match calls {
             None => {
-                return AgentOut { report: msg["content"].as_str().unwrap_or("").to_string(), turns, ok: true };
+                let text = msg["content"].as_str().unwrap_or("").to_string();
+                return (text, turns, true);
             }
             Some(list) => {
                 for c in list {
                     if (ctx.aborted)() {
-                        return AgentOut { report: "ABORTED".into(), turns, ok: false };
+                        return ("ABORTED".into(), turns, false);
                     }
                     let name = c["function"]["name"].as_str().unwrap_or("").to_string();
                     let raw = c["function"]["arguments"].as_str().unwrap_or("{}").to_string();
                     let args: Value = serde_json::from_str(&raw).unwrap_or_else(|_| json!({}));
-                    let (ok, out) = exec_tool(ws, &name, &args, ctx);
+                    let (ok, out) = if name == "task" {
+                        match on_task {
+                            Some(f) => {
+                                let brief = args["brief"].as_str().unwrap_or("");
+                                (true, f(brief))
+                            }
+                            None => (false, "task tool unavailable".into()),
+                        }
+                    } else {
+                        exec_tool(ws, &name, &args, ctx)
+                    };
                     (ctx.emit)(json!({"type":"tool","name":name,"ok":ok}));
                     messages.push(json!({"role":"tool","tool_call_id":c["id"].as_str().unwrap_or(""),"content":out}));
-                    let _ = ok;
                 }
             }
         }
     }
-    AgentOut { report: format!("agent hit the {}-turn cap without a final report", max_turns), turns, ok: false }
+    (format!("hit the {}-turn cap without finishing", max_turns), turns, false)
 }
 
 fn exec_tool(ws: &Path, name: &str, a: &Value, ctx: &Ctx) -> (bool, String) {
@@ -93,11 +111,7 @@ fn exec_tool(ws: &Path, name: &str, a: &Value, ctx: &Ctx) -> (bool, String) {
                         }
                         s = format!("(truncated)\n{}", &s[..end]);
                     }
-                    if s.is_empty() {
-                        (true, "(empty file)".into())
-                    } else {
-                        (true, s)
-                    }
+                    if s.is_empty() { (true, "(empty file)".into()) } else { (true, s) }
                 }
                 Err(e) => (false, format!("read failed: {}", e)),
             }

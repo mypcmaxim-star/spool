@@ -11,6 +11,7 @@ pub struct Ctx {
     pub emit: Box<dyn Fn(Value) + Send + Sync>,
     pub pid: Box<dyn Fn(Option<u32>) + Send + Sync>,
     pub aborted: Box<dyn Fn() -> bool + Send + Sync>,
+    pub tokens: Box<dyn Fn(u64, u64) + Send + Sync>,
 }
 
 impl Lane {
@@ -31,6 +32,11 @@ impl Lane {
                     let v: Value = res.into_json().map_err(|e| e.to_string())?;
                     if v.get("error").is_some() {
                         return Err(format!("api error: {}", v["error"]));
+                    }
+                    let pi = v["usage"]["prompt_tokens"].as_u64().unwrap_or(0);
+                    let co = v["usage"]["completion_tokens"].as_u64().unwrap_or(0);
+                    if pi > 0 || co > 0 {
+                        (ctx.tokens)(pi, co);
                     }
                     let msg = v["choices"][0]["message"].clone();
                     if msg.is_null() {

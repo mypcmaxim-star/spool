@@ -8,44 +8,31 @@
 <body>
   <div class="titlebar">
     <i data-lucide="panel-left"></i>
-    <div class="crumb"><i data-lucide="folder"></i><span id="crumb-proj">kernel</span><span>&#8250;</span><b id="crumb-run">no run yet</b></div>
+    <div class="crumb"><i data-lucide="folder"></i><span>spool</span><span>&#8250;</span><b id="crumb-ws">workspace</b></div>
     <div class="right">
       <i data-lucide="plus"></i><i data-lucide="settings-2"></i><i data-lucide="columns-2"></i>
     </div>
   </div>
   <div class="shell">
     <aside class="side">
-      <div class="item"><i data-lucide="message-square"></i>New pipeline</div>
-      <div class="item"><i data-lucide="search"></i>Search</div>
-      <div style="height:10px"></div>
-      <div class="proj"><i data-lucide="folder"></i>pipelines<span class="fill"></span><i data-lucide="chevron-down" class="chev"></i></div>
-      <div class="label">HINT</div>
-      <div class="sess plain" style="cursor:default"><span class="dot"></span>/run toy</div>
-      <div class="sess plain" style="cursor:default"><span class="dot"></span>/stop</div>
+      <div class="item" id="newchat"><i data-lucide="message-square"></i>New chat</div>
       <div class="spacer"></div>
       <div class="me"><span class="av">MP</span>MyPC_Max<i data-lucide="settings"></i></div>
     </aside>
     <main class="main">
       <div class="workspace">
-        <div class="tabs">
-          <div class="tab"><i data-lucide="bot"></i><span id="tab-name">pipeline</span><i data-lucide="x" class="x"></i></div>
-          <div class="plus"><i data-lucide="plus"></i></div>
-        </div>
-        <div class="content">
-          <div class="rail" id="stages"></div>
-          <div class="detail" id="detail"></div>
-        </div>
+        <div class="scroll" id="chat"></div>
         <div class="metrics">
-          <span class="grp up">&#8593; 0 in</span>
-          <span class="grp">&#8595; 0 out</span>
+          <span class="grp up">&#8593; <span id="tin">0</span> in</span>
+          <span class="grp">&#8595; <span id="tout">0</span> out</span>
           <span class="grp">$0.00</span>
         </div>
         <div class="inputwrap">
           <div class="inputbox">
-            <input class="ph-in" id="cmdin" placeholder="/run toy - or /stop. pipeline names come from ~/.spool/pipelines/" autocomplete="off">
+            <input class="ph-in" id="cmdin" placeholder="Ask spool to build, fix, or explore - it delegates the dirty work to subagents" autocomplete="off">
             <div class="in-ctl">
               <span class="round"><i data-lucide="plus"></i></span>
-              <span class="opt"><i data-lucide="wand-sparkles"></i>Pipeline</span>
+              <span class="opt"><i data-lucide="bot"></i>Agent</span>
               <span class="opt"><span class="fr">FR</span><b>GLM-5.3 Flash</b> Med <i data-lucide="chevron-down"></i></span>
               <span class="end">
                 <span class="opt"><i data-lucide="volume-2"></i>Auto <i data-lucide="chevron-down"></i></span>
@@ -56,10 +43,9 @@
         </div>
       </div>
       <div class="statusbar">
-        <span class="grp"><i data-lucide="hard-drive"></i>Local</span>
-        <span class="grp"><i data-lucide="git-branch"></i>freeinference</span>
+        <span class="grp"><i data-lucide="hard-drive"></i><span id="ws-path">workspace</span></span>
         <div class="right">
-          <span>1 lane</span>
+          <span>1 lane · freeinference</span>
           <span class="live" id="lane">LANE IDLE</span>
         </div>
       </div>
