@@ -28,7 +28,7 @@ pub fn tools_for(with_task: bool) -> Value {
         json!({"type":"function","function":{"name":"read_file","description":"Read a workspace file as text.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}}}),
         json!({"type":"function","function":{"name":"write_file","description":"Write or overwrite a workspace file.","parameters":{"type":"object","properties":{"path":{"type":"string"},"content":{"type":"string"}},"required":["path","content"]}}}),
         json!({"type":"function","function":{"name":"list_dir","description":"List a workspace directory.","parameters":{"type":"object","properties":{"path":{"type":"string"}},"required":[]}}}),
-    );
+    ];
     if with_task {
         t.push(json!({"type":"function","function":{"name":"task","description":"Spawn a fresh subagent to handle a self-contained chunk of work. It sees only the brief you write; its final message comes back as the result. Use for builds, repetitive retries, sweeping edits, or exploration that would flood this context.","parameters":{"type":"object","properties":{"brief":{"type":"string","description":"Everything the subagent needs: exact paths, the task, constraints, what to report back."}},"required":["brief"]}}}));
     }
