@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
+use tauri::Emitter;
 
 #[derive(Default)]
 pub struct Shared {
